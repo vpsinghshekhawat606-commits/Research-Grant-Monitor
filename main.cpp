@@ -11,15 +11,16 @@ struct ExpenseHead
     double spent;
 };
 
+class Project;
+
 class Grant
 {
 private:
     const double sanctionedAmount;
 
 public:
-    Grant(double amount):sanctionedAmount(amount)
+    Grant(double amount) : sanctionedAmount(amount)
     {
-       
     }
 
     double getAmount() const
@@ -27,7 +28,7 @@ public:
         return sanctionedAmount;
     }
 
-    friend void audit(Grant &, class Project &);
+    friend void audit(Grant &, Project &);
 };
 
 class Project
@@ -44,74 +45,87 @@ public:
         count = 0;
     }
 
-    void addExpense(string name, double limit)
+    void inputDetails(Grant &g)
     {
-        if (count >= 10)
+        cout << "\nEnter number of expense heads (1-10): ";
+        cin >> count;
+
+        while (count < 1 || count > 10)
         {
-            cout << "Expense limit reached!" << endl;
-            return;
+            cout << "Enter a number between 1 and 10: ";
+            cin >> count;
         }
 
-        expenses[count].name = name;
-        expenses[count].limit = limit;
-        expenses[count].spent = 0;
+        cin.ignore();
 
-        count++;
-
-        cout << name << " added successfully!" << endl;
-    }
-
-    void recordExpense(string name, double amount, Grant &g)
-    {
-        try
+        for (int i = 0; i < count; i++)
         {
-            if (amount <= 0)
+            cout << "\nEnter expense head name: ";
+            getline(cin, expenses[i].name);
+
+            cout << "Enter expense limit: ";
+            cin >> expenses[i].limit;
+
+            while (expenses[i].limit <= 0)
             {
-                throw amount;
+                cout << "Enter a valid limit: ";
+                cin >> expenses[i].limit;
             }
 
-            for (int i = 0; i < count; i++)
+            expenses[i].spent = 0;
+
+            cin.ignore();
+        }
+
+        // Recording expenses
+
+        cout << "\nEnter actual expenses:\n";
+
+        for (int i = 0; i < count; i++)
+        {
+            double amount;
+
+            while (true)
             {
-                if (expenses[i].name == name)
+                cout << expenses[i].name << " spent amount: ";
+                cin >> amount;
+
+                try
                 {
-                    if (expenses[i].spent + amount >
-                        expenses[i].limit)
-                    {
-                        throw 1;
-                    }
+                    recordExpense(i, amount, g);
+                    break;
+                }
+                catch (int error)
+                {
+                    if (error == 1)
+                        cout << "Invalid amount!\n";
 
-                    if (getTotal() + amount >
-                        g.getAmount())
-                    {
-                        throw 2;
-                    }
+                    else if (error == 2)
+                        cout << "Expense head limit exceeded!\n";
 
-                    expenses[i].spent += amount;
+                    else
+                        cout << "Grant amount exceeded!\n";
 
-                    cout << "Expense recorded successfully!"
-                         << endl;
-
-                    return;
+                    cout << "Please enter again.\n";
                 }
             }
+        }
+    }
 
-            cout << "Expense head not found!" << endl;
-        }
-        catch (double)
-        {
-            cout << "Invalid expense amount!" << endl;
-        }
-        catch (int error)
-        {
-            if (error == 1)
-            {
-                cout << "Expense head limit exceeded!" << endl;
-            }
-            else
-            {
-                cout << "Grant amount exceeded!" << endl;
-            }
-        }
+    void recordExpense(int index, double amount, Grant &g)
+    {
+        if (amount <= 0)
+            throw 1;
+
+        if (expenses[index].spent + amount > expenses[index].limit)
+            throw 2;
+
+        if (getTotal() + amount > g.getAmount())
+            throw 3;
+
+        expenses[index].spent += amount;
+
+        cout << "Expense recorded successfully!\n";
     }
 
     double getTotal() const
@@ -128,24 +142,22 @@ public:
 
     void showStatement() const
     {
-        cout << "\nProject Name: " << projectName << endl;
+        cout << "\n========== PROJECT STATEMENT ==========\n";
 
-        cout << "\nExpense Details\n";
+        cout << "Project Name: " << projectName << endl;
 
-        cout << left << setw(15) << "Name"
+        cout << left << setw(18) << "Expense Head"
              << setw(15) << "Limit"
              << setw(15) << "Spent" << endl;
 
         for (int i = 0; i < count; i++)
         {
-            cout << left << setw(15) << expenses[i].name
+            cout << left << setw(18) << expenses[i].name
                  << setw(15) << expenses[i].limit
-                 << setw(15) << expenses[i].spent
-                 << endl;
+                 << setw(15) << expenses[i].spent << endl;
         }
 
-        cout << "\nTotal Amount Spent: "
-             << getTotal() << endl;
+        cout << "\nTotal Spent: Rs. " << getTotal() << endl;
     }
 
     friend void audit(Grant &, Project &);
@@ -157,23 +169,22 @@ void audit(Grant &g, Project &p)
 
     double remaining = g.sanctionedAmount - total;
 
-    double percentage =
-        (total / g.sanctionedAmount) * 100;
+    double percentage = (total / g.sanctionedAmount) * 100;
 
-    cout << "\n========== AUDIT REPORT ==========" << endl;
+    cout << "\n========== AUDIT REPORT ==========\n";
 
     cout << "Project Name: " << p.projectName << endl;
 
-    cout << "Sanctioned Amount: "
+    cout << "Sanctioned Amount: Rs. "
          << g.sanctionedAmount << endl;
 
-    cout << "Total Spent: " << total << endl;
+    cout << "Total Spent: Rs. " << total << endl;
 
-    cout << "Remaining Amount: " << remaining << endl;
+    cout << "Remaining Amount: Rs. " << remaining << endl;
 
     cout << fixed << setprecision(2);
 
-    cout << "Utilisation: " << percentage << "%" << endl;
+    cout << "Utilisation: " << percentage << "%\n";
 
     cout << "\nExpense Head Status:\n";
 
@@ -182,55 +193,68 @@ void audit(Grant &g, Project &p)
         cout << p.expenses[i].name << " : ";
 
         if (p.expenses[i].spent > p.expenses[i].limit)
-        {
             cout << "Overspending";
-        }
         else
-        {
             cout << "Within Limit";
-        }
 
         cout << endl;
     }
 
-    cout << "==================================" << endl;
+    cout << "==================================\n";
 }
 
 int main()
 {
-    Grant g1(100000);
-    Grant g2(150000);
+    string name1, name2;
+    double amount1, amount2;
 
-    Project p1("AI Research");
-    Project p2("Smart Agriculture");
+    cout << "===== RESEARCH GRANT MONITOR =====\n";
 
-    p1.addExpense("Equipment", 40000);
-    p1.addExpense("Software", 25000);
-    p1.addExpense("Travel", 15000);
-    p1.addExpense("Other", 20000);
+  
+
+    cout << "\nEnter first project name: ";
+    getline(cin, name1);
+
+    cout << "Enter sanctioned grant amount: ";
+    cin >> amount1;
+
+    while (amount1 <= 0)
+    {
+        cout << "Enter valid grant amount: ";
+        cin >> amount1;
+    }
+
+    Grant g1(amount1);
+    Project p1(name1);
+
+    p1.inputDetails(g1);
 
    
-    p2.addExpense("Equipment", 60000);
-    p2.addExpense("Software", 35000);
-    p2.addExpense("Travel", 25000);
-    p2.addExpense("Other", 30000);
 
-    
-    p1.recordExpense("Equipment", 30000, g1);
-    p1.recordExpense("Software", 15000, g1);
-    p1.recordExpense("Travel", 5000, g1);
-    p1.recordExpense("Other", 10000, g1);
+    cout << "\nEnter second project name: ";
 
-    
-    p2.recordExpense("Equipment", 45000, g2);
-    p2.recordExpense("Software", 20000, g2);
-    p2.recordExpense("Travel", 10000, g2);
-    p2.recordExpense("Other", 15000, g2);
+    getline(cin >> ws, name2);
 
+    cout << "Enter sanctioned grant amount: ";
+    cin >> amount2;
+
+    while (amount2 <= 0)
+    {
+        cout << "Enter valid grant amount: ";
+        cin >> amount2;
+    }
+
+    Grant g2(amount2);
+    Project p2(name2);
+
+    p2.inputDetails(g2);
+
+   
     p1.showStatement();
     p2.showStatement();
 
-   
+  
+
     audit(g1, p1);
     audit(g2, p2);
 
